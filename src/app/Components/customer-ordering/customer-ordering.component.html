@@ -1,0 +1,794 @@
+<div class="expired-screen" *ngIf="isLinkExpired">
+    <div class="expired-card">
+        <div class="expired-icon">
+            <i class="bi bi-qr-code-scan"></i>
+        </div>
+
+        <h2>Link Expired!</h2>
+
+        <p>
+            Your table ordering session has expired.
+            Please scan the QR code on your table again
+            to continue ordering.
+        </p>
+
+        <div class="expired-divider"></div>
+
+        <div class="scan-info">
+            <i class="bi bi-info-circle"></i>
+            <span>
+                Scan the QR code placed on your table
+                to start a new ordering session.
+            </span>
+        </div>
+    </div>
+</div>
+
+<div class="menu-book" *ngIf="!isLinkExpired">
+
+    <!-- HEADER -->
+    <div class="menu-header">
+
+        <div class="menu-heading">
+            <h2>
+
+                <span>Our Menu</span>
+
+            </h2>
+            <p> Table: <small ><b>{{tableTitle}}</b></small>
+            </p>
+
+            <p>Discover delicious food prepared just for you.</p>
+        </div>
+
+        <div class="header-actions">
+
+            <button type="button" class="header-action feedback-button" *ngIf="localOrderNo"
+                (click)="openReviewPopup(localOrderNo)">
+                <i class="bi bi-star"></i>
+                <span>Feedback</span>
+            </button>
+
+            <button type="button" class="header-action my-order-button" *ngIf="localOrderNo" (click)="openMyOrder()">
+                <i class="bi bi-receipt"></i>
+                <span>My Order</span>
+            </button>
+
+            <button type="button" class="header-action cart-button" (click)="openCart()">
+                <i class="bi bi-bag"></i>
+                <span>My Cart</span>
+
+                <span class="cart-count" *ngIf="cartCount > 0">
+                    {{ cartCount }}
+                </span>
+            </button>
+
+        </div>
+    </div>
+
+    <!-- SEARCH -->
+    <div class="menu-search">
+        <i class="bi bi-search"></i>
+
+        <input type="text" [(ngModel)]="searchText" placeholder="Search your favourite food..." />
+
+        <button type="button" *ngIf="searchText" (click)="searchText = ''">
+            <i class="bi bi-x-lg"></i>
+        </button>
+    </div>
+
+    <!-- CATEGORIES -->
+    <div class="category-section">
+        <button type="button" class="category-button" *ngFor="let category of categoriesList"
+            [class.active]="selectedCategory == category.recipeCatID" (click)="selectCategory(category)">
+
+            {{ category.recipeCatTitle }}
+
+        </button>
+    </div>
+
+    <!-- MENU ITEMS -->
+    <div class="menu-content">
+
+        <div class="menu-section-heading">
+            <div>
+                <h3>Explore Our Food</h3>
+            </div>
+
+            <!-- <span class="items-count">
+                {{ filteredRecipes.length }} Items
+            </span> -->
+        </div>
+
+        <div class="categorized-menu">
+
+            <div class="recipe-category-section" *ngFor="let category of categorizedRecipeList index as index">
+
+                <div class="category-heading">
+                    <h3> {{index + 1}}. {{ category.recipeCatTitle }}</h3>
+
+                    <span class="category-count">
+                        {{ category.recipes.length }} Items
+                    </span>
+                </div>
+
+                <div class="recipe-grid">
+
+                    <div class="recipe-card" *ngFor="let item of category.recipes">
+
+                        <img [src]="getRecipeImage(item)" [alt]="getRecipeTitle(item)">
+
+                        <div class="recipe-details">
+
+                            <h4>{{ getRecipeTitle(item) }}</h4>
+
+                            <p>{{ getRecipeDescription(item) }}</p>
+
+
+                            <div class="menu-item-footer">
+
+                                <div class="price">
+                                    Rs. {{ formatPrice(getRecipePrice(item)) }}
+                                </div>
+
+                                <button type="button" class="add-cart-button" *ngIf="getCartQuantity(item) === 0"
+                                    (click)="addToCart(item)">
+
+                                    <i class="bi bi-plus-lg"></i>
+                                    Add
+                                </button>
+
+                                <div class="quantity-control" *ngIf="getCartQuantity(item) > 0">
+
+                                    <button type="button" (click)="decreaseItemQty(item)">
+                                        <i class="bi bi-dash"></i>
+                                    </button>
+
+                                    <span>{{ getCartQuantity(item) }}</span>
+
+                                    <button type="button" (click)="increaseItemQty(item)">
+                                        <i class="bi bi-plus"></i>
+                                    </button>
+
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- EMPTY MENU -->
+        <div class="empty-menu" *ngIf="filteredRecipes.length === 0">
+            <i class="bi bi-emoji-frown"></i>
+            <h4>No items found</h4>
+            <p>Try another category or search term.</p>
+        </div>
+
+    </div>
+</div>
+
+
+<!-- CART OVERLAY -->
+<div class="cart-overlay" *ngIf="showCart" (click)="closeCart()">
+
+    <div class="cart-drawer" (click)="$event.stopPropagation()">
+
+        <div class="cart-header">
+            <div>
+                <h3 *ngIf="!showCheckout">Your Cart</h3>
+                <h3 *ngIf="showCheckout">Checkout</h3>
+
+                <p *ngIf="!showCheckout">
+                    {{ cartCount }} items in your cart
+                </p>
+            </div>
+
+            <button type="button" class="close-cart" (click)="closeCart()">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+
+        <!-- CART ITEMS -->
+        <div class="cart-body" *ngIf="!showCheckout">
+
+            <div class="empty-cart" *ngIf="cartList.length === 0">
+                <i class="bi bi-bag-x"></i>
+                <h4>Your cart is empty</h4>
+                <p>Add some delicious items from our menu.</p>
+
+                <button type="button" (click)="closeCart()">
+                    Explore Menu
+                </button>
+            </div>
+
+            <div class="cart-item" *ngFor="let item of cartList">
+
+                <img [src]="item.recipeImage" [alt]="item.recipeTitle"
+                    (error)="$any($event.target).src='assets/images/no-image.png'" />
+
+                <div class="cart-item-info">
+                    <h4>{{ item.recipeTitle }}</h4>
+
+                    <p>
+                        Rs. {{ formatPrice(item.recipeSalePrice) }}
+                    </p>
+
+                    <div class="quantity-control">
+                        <button type="button" (click)="decreaseQty(item)">
+                            <i class="bi bi-dash"></i>
+                        </button>
+
+                        <span>{{ item.quantity }}</span>
+
+                        <button type="button" (click)="increaseQty(item)">
+                            <i class="bi bi-plus"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="cart-item-right">
+                    <strong>
+                        Rs. {{ formatPrice(getItemTotal(item)) }}
+                    </strong>
+
+                    <button type="button" class="remove-item" (click)="removeFromCart(item)">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- CART FOOTER -->
+        <div class="cart-footer" *ngIf="!showCheckout && cartList.length > 0">
+
+            <div class="total-row">
+                <span>Total Items</span>
+                <strong>{{ cartCount }}</strong>
+            </div>
+
+            <div class="total-row">
+                <span>Subtotal</span>
+                <strong>Rs. {{ formatPrice(cartTotal) }}</strong>
+            </div>
+
+            <div class="total-row">
+                <span>Service Charges</span>
+                <strong>Rs. {{ formatPrice(serviceChargesAmount) }}</strong>
+            </div>
+
+            <div class="billing-divider"></div>
+
+            <!-- GST SUMMARY -->
+            <div class="gst-summary-wrapper">
+
+                <div class="gst-card cash-card">
+                    <div class="gst-card-header">
+                        <span>💵 Cash</span>
+                        <small>{{ cashGstValue }}% GST</small>
+                    </div>
+
+                    <div class="gst-card-row">
+                        <span>GST</span>
+                        <strong>Rs. {{ formatPrice(cashGSTAmount) }}</strong>
+                    </div>
+
+                    <div class="gst-card-total">
+                        <span>Total</span>
+                        <strong>
+                            Rs. {{ formatPrice(cartTotal + serviceChargesAmount + cashGSTAmount) }}
+                        </strong>
+                    </div>
+                </div>
+
+                <div class="gst-card bank-card">
+                    <div class="gst-card-header">
+                        <span>💳 Card / Bank</span>
+                        <small>{{ bankGstValue }}% GST</small>
+                    </div>
+
+                    <div class="gst-card-row">
+                        <span>GST</span>
+                        <strong>Rs. {{ formatPrice(bankGstAmount) }}</strong>
+                    </div>
+
+                    <div class="gst-card-total">
+                        <span>Total</span>
+                        <strong>
+                            Rs. {{ formatPrice(cartTotal + serviceChargesAmount + bankGstAmount) }}
+                        </strong>
+                    </div>
+                </div>
+
+            </div>
+
+            <button type="button" class="checkout-button" (click)="proceedToCheckout()">
+
+                Proceed to Checkout
+                <i class="bi bi-arrow-right"></i>
+            </button>
+
+            <button type="button" class="clear-cart-button" (click)="clearCart()">
+                Clear Cart
+            </button>
+
+        </div>
+
+        <!-- CHECKOUT FORM -->
+        <div class="checkout-body" *ngIf="showCheckout">
+
+            <button type="button" class="back-cart-button" (click)="backToCart()">
+
+                <i class="bi bi-arrow-left"></i>
+                Back to Cart
+            </button>
+
+            <div class="checkout-field">
+                <label>Customer Name *</label>
+                <input type="text" [(ngModel)]="customerName" placeholder="Enter your name" />
+            </div>
+
+            <div class="checkout-field">
+                <label>Phone Number *</label>
+                <input type="tel" [(ngModel)]="customerPhone" placeholder="Enter your phone number" />
+            </div>
+
+            <div class="checkout-field">
+                <label>Remarks</label>
+                <textarea [(ngModel)]="remarks" rows="3" placeholder="Any special instructions?"></textarea>
+            </div>
+
+            <div class="checkout-summary">
+
+                <div class="total-row">
+                    <span>Total Items</span>
+                    <strong>{{ cartCount }}</strong>
+                </div>
+
+                <div class="total-row grand-total">
+                    <span>Payable Amount</span>
+                    <strong>Rs. {{ formatPrice(cartTotal) }}</strong>
+                </div>
+
+                <div class="gst-summary-wrapper">
+
+                    <div class="gst-card cash-card">
+                        <div class="gst-card-header">
+                            <span>💵 Cash</span>
+                            <small>{{ cashGstValue }}% GST</small>
+                        </div>
+
+                        <div class="gst-card-row">
+                            <span>GST</span>
+                            <strong>Rs. {{ formatPrice(cashGSTAmount) }}</strong>
+                        </div>
+
+                        <div class="gst-card-total">
+                            <span>Total</span>
+                            <strong>
+                                Rs. {{ formatPrice(cartTotal + serviceChargesAmount + cashGSTAmount) }}
+                            </strong>
+                        </div>
+                    </div>
+
+                    <div class="gst-card bank-card">
+                        <div class="gst-card-header">
+                            <span>💳 Card / Bank</span>
+                            <small>{{ bankGstValue }}% GST</small>
+                        </div>
+
+                        <div class="gst-card-row">
+                            <span>GST</span>
+                            <strong>Rs. {{ formatPrice(bankGstAmount) }}</strong>
+                        </div>
+
+                        <div class="gst-card-total">
+                            <span>Total</span>
+                            <strong>
+                                Rs. {{ formatPrice(cartTotal + serviceChargesAmount + bankGstAmount) }}
+                            </strong>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <button type="button" class="checkout-button" (click)="placeOrder()">
+
+                Confirm Order
+                <i class="bi bi-check-circle"></i>
+            </button>
+
+        </div>
+
+    </div>
+</div>
+
+
+<!-- MY ORDER OVERLAY -->
+<div class="order-overlay" *ngIf="showMyOrder">
+
+    <div class="order-drawer">
+
+        <!-- HEADER -->
+        <div class="order-header">
+            <div class="order-header-left">
+
+                <div class="order-icon">
+                    <i class="bi bi-receipt-cutoff"></i>
+                </div>
+
+                <div>
+                    <h3>My Order</h3>
+                    <small>Order #{{ localOrderNo }}</small>
+                </div>
+
+            </div>
+
+            <button class="order-close-btn" (click)="closeMyOrder()">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+
+        <!-- BODY -->
+        <div class="order-body">
+
+            <div class="order-loading" *ngIf="orderLoading">
+                <div class="spinner-border text-warning"></div>
+                <p>Loading your order...</p>
+            </div>
+
+            <ng-container *ngIf="!orderLoading && currentOrder">
+
+                <!-- CUSTOMER INFORMATION -->
+                <div class="order-info-card">
+
+                    <div class="section-heading">
+                        <i class="bi bi-person-circle"></i>
+                        <h4>Customer Details</h4>
+                    </div>
+
+                    <div class="order-info-grid">
+
+                        <div class="order-info-item">
+                            <span>Customer Name</span>
+                            <strong>
+                                {{ currentOrder.mobCustomerName || 'Walk-in Customer' }}
+                            </strong>
+                        </div>
+
+                        <div class="order-info-item">
+                            <span>Phone Number</span>
+                            <strong>
+                                {{ currentOrder.mobCustomerNo || '-' }}
+                            </strong>
+                        </div>
+
+                        <div class="order-info-item">
+                            <span>Table Number</span>
+                            <strong>
+                                {{ currentOrder.tableTitle || '-' }}
+                            </strong>
+                        </div>
+
+                        <div class="order-info-item">
+                            <span>Order Number</span>
+                            <strong>#{{ localOrderNo }}</strong>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- ORDER ITEMS -->
+                <div class="order-items-card">
+
+                    <div class="section-heading">
+                        <i class="bi bi-basket2"></i>
+                        <h4>Order Items</h4>
+
+                        <span class="items-count">
+                            {{ getOrderItemCount() }} Items
+                        </span>
+                    </div>
+
+                    <div *ngFor="let item of currentOrderDetails" class="order-item">
+
+                        <div class="item-info">
+                            <strong>{{ item.productTitle }}</strong>
+
+                            <small>
+                                {{ item.quantity }} × Rs. {{ item.salePrice | number:'1.2-2' }}
+                            </small>
+                        </div>
+
+                        <strong>
+                            Rs. {{ (item.quantity * item.salePrice) | number:'1.2-2' }}
+                        </strong>
+                    </div>
+
+                    <div class="empty-order-items" *ngIf="currentOrderDetails.length === 0">
+
+                        <i class="bi bi-basket"></i>
+                        <p>No order items found</p>
+                    </div>
+
+                </div>
+
+                <!-- BILL SUMMARY -->
+                <div class="order-bill-card">
+
+                    <div class="bill-heading">
+                        <div>
+                            <h4>Order Summary</h4>
+                            <small>Payment breakdown</small>
+                        </div>
+
+                        <i class="bi bi-receipt"></i>
+                    </div>
+
+                    <div class="bill-summary-list">
+
+                        <div class="bill-row">
+                            <span>Total Items</span>
+                            <strong>{{ currentOrder?.totalItems }}</strong>
+                        </div>
+
+                        <div class="bill-row">
+                            <span>Subtotal</span>
+                            <strong>
+                                Rs. {{ currentOrder?.subTotal | number:'1.2-2' }}
+                            </strong>
+                        </div>
+
+                        <div class="bill-row">
+                            <span>
+                                Service Charges
+                                <small>({{ currentOrder?.serviceChargesValue }}%)</small>
+                            </span>
+
+                            <strong>
+                                Rs. {{ currentOrder?.serviceCharges | number:'1.2-2' }}
+                            </strong>
+                        </div>
+
+                    </div>
+
+                    <div class="bill-divider"></div>
+
+                    <div class="payment-total-heading">
+                        <h5>Choose Payment Method</h5>
+                        <small>Applicable GST depends on payment method</small>
+                    </div>
+
+                    <div class="payment-total-grid">
+
+                        <!-- CASH PAYMENT -->
+                        <div class="payment-total-card cash-card">
+
+                            <div class="payment-card-heading">
+                                <span class="payment-icon">
+                                    <i class="bi bi-cash-stack"></i>
+                                </span>
+
+                                <div>
+                                    <strong>Cash Payment</strong>
+                                    <small>
+                                        Cash GST ({{ currentOrder?.cashGstValue }}%)
+                                    </small>
+                                </div>
+                            </div>
+
+                            <div class="payment-gst-row">
+                                <span>GST Amount</span>
+                                <strong>
+                                    Rs. {{ currentOrder?.cashGstAmount | number:'1.2-2' }}
+                                </strong>
+                            </div>
+
+                            <div class="payment-grand-total">
+                                <span>Payable Amount</span>
+                                <strong>
+                                    Rs. {{ currentOrder?.cashNetTotal | number:'1.2-2' }}
+                                </strong>
+                            </div>
+
+                        </div>
+
+                        <!-- BANK PAYMENT -->
+                        <div class="payment-total-card bank-card">
+
+                            <div class="payment-card-heading">
+                                <span class="payment-icon">
+                                    <i class="bi bi-credit-card"></i>
+                                </span>
+
+                                <div>
+                                    <strong>Bank Payment</strong>
+                                    <small>
+                                        Bank GST ({{ currentOrder?.bankGstValue }}%)
+                                    </small>
+                                </div>
+                            </div>
+
+                            <div class="payment-gst-row">
+                                <span>GST Amount</span>
+                                <strong>
+                                    Rs. {{ currentOrder?.bankGstAmount | number:'1.2-2' }}
+                                </strong>
+                            </div>
+
+                            <div class="payment-grand-total">
+                                <span>Payable Amount</span>
+                                <strong>
+                                    Rs. {{ currentOrder?.bankNetTotal | number:'1.2-2' }}
+                                </strong>
+                            </div>
+
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- REMARKS -->
+                <div class="order-remarks" *ngIf="currentOrder.Remarks || currentOrder.remarks">
+
+                    <div class="section-heading">
+                        <i class="bi bi-chat-left-text"></i>
+                        <h4>Order Remarks</h4>
+                    </div>
+
+                    <p>
+                        {{ currentOrder.Remarks || currentOrder.remarks }}
+                    </p>
+                </div>
+
+            </ng-container>
+
+            <!-- ERROR / EMPTY -->
+            <div class="order-empty" *ngIf="!orderLoading && !currentOrder">
+
+                <i class="bi bi-receipt"></i>
+
+                <h4>Order Not Found</h4>
+                <p>We couldn't load your order details.</p>
+
+                <button class="retry-order-btn" (click)="refreshOrder()">
+
+                    <i class="bi bi-arrow-clockwise"></i>
+                    Try Again
+                </button>
+            </div>
+
+        </div>
+
+        <!-- FOOTER -->
+        <div class="order-footer">
+
+            <button class="order-footer-close" (click)="closeMyOrder()">
+
+                <i class="bi bi-arrow-left"></i>
+                Back to Menu
+            </button>
+
+            <button class="order-footer-refresh" (click)="refreshOrder()" [disabled]="orderLoading">
+
+                <i class="bi bi-arrow-clockwise"></i>
+                Refresh Order
+            </button>
+
+        </div>
+
+    </div>
+</div>
+
+<!-- CUSTOMER REVIEW POPUP -->
+<div class="review-overlay" *ngIf="showReviewPopup">
+
+    <div class="review-modal">
+
+        <!-- HEADER -->
+        <div class="review-header">
+
+            <button class="review-close" (click)="showReviewPopup = false">
+                <i class="bi bi-x-lg"></i>
+            </button>
+
+            <div class="review-icon">
+                <i class="bi bi-heart-fill"></i>
+            </div>
+
+            <h2>How Was Your Experience?</h2>
+
+            <p>
+                Thank you for dining with us!
+                Your feedback means a lot to us.
+            </p>
+
+        </div>
+
+        <div class="review-body">
+
+            <!-- OVERALL RATING -->
+            <div class="rating-section">
+
+                <h5>Overall Experience</h5>
+
+                <div class="star-rating">
+                    <i *ngFor="let star of [1,2,3,4,5]" class="bi" [ngClass]="review.rating >= star
+                            ? 'bi-star-fill active'
+                            : 'bi-star'" (click)="setRating('overall', star)">
+                    </i>
+                </div>
+
+                <small>
+                    {{ review.rating === 0
+                    ? 'Tap to rate your experience'
+                    : review.rating + ' out of 5 stars' }}
+                </small>
+
+            </div>
+            <!-- FOOD RATING -->
+            <div class="rating-row">
+                <div class="rating-label">
+                    <i class="bi bi-egg-fried"></i>
+                    <span>Food Quality</span>
+                </div>
+
+                <div class="mini-rating">
+                    <i *ngFor="let star of [1,2,3,4,5]" class="bi" [ngClass]="review.foodRating >= star
+                         ? 'bi-star-fill active'
+                         : 'bi-star'" (click)="setRating('food', star)">
+                    </i>
+                </div>
+            </div>
+
+            <!-- SERVICE RATING -->
+            <div class="rating-row">
+                <div class="rating-label">
+                    <i class="bi bi-person-check"></i>
+                    <span>Service Quality</span>
+                </div>
+
+                <div class="mini-rating">
+                    <i *ngFor="let star of [1,2,3,4,5]" class="bi" [ngClass]="review.serviceRating >= star
+                         ? 'bi-star-fill active'
+                         : 'bi-star'" (click)="setRating('service', star)">
+                    </i>
+                </div>
+            </div>
+
+            <!-- COMMENTS -->
+            <div class="comment-section">
+
+                <label for="reviewComments">
+                    Additional Comments
+                    <span>(Optional)</span>
+                </label>
+
+                <textarea id="reviewComments" [(ngModel)]="review.feebBackRemarks" rows="3"
+                    placeholder="Tell us what you liked or what we can improve..."></textarea>
+
+            </div>
+
+            <!-- SUBMIT BUTTON -->
+            <button class="submit-review" (click)="insertReviews()">
+                <i class="bi bi-send-fill"></i>
+                Submit Review
+            </button>
+
+            <button class="skip-review" (click)="showReviewPopup = false">
+                Maybe Later
+            </button>
+
+        </div>
+
+        <div class="review-footer">
+            <i class="bi bi-shield-check"></i>
+            Your feedback helps us serve you better.
+        </div>
+
+    </div>
+</div>
